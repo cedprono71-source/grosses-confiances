@@ -1,4 +1,4 @@
-import json, math, os, urllib.request
+import json, math, os, re, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 SEUIL = 0.65
@@ -7,7 +7,7 @@ LIGUES = {
     "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
              "soccer/uefa.champions", "soccer/uefa.europa", "soccer/uefa.europa.conf",
              "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1"],
-    "Hockey": ["hockey/nhl"],
+    "Hockey": ["hockey/nhl", "ahl", "khl"],
     "Basket": ["basketball/nba"],
 }
 NOW = datetime.now(timezone.utc)
@@ -36,6 +36,70 @@ def lire(ligue, mois):
             pass
     return out
 
+SAISON = NOW.year if NOW.month >= 9 else NOW.year - 1
+
+def get(url, params):
+    with urllib.request.urlopen(url + "?" + urllib.parse.urlencode(params), timeout=30) as r:
+        return json.load(r)
+
+def match(ident, debut, fini, avenir, dom, ext, bd, be, ld, le):
+    LOGOS[ident] = (ld, le)
+    return {"id": ident, "date": f"{debut.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}",
+            "etat": "pre" if avenir else "post", "fini": fini, "dom": dom, "ext": ext, "bd": bd, "be": be}
+
+def lire_ahl():
+    jours = max(0, (NOW - datetime(SAISON, 10, 1, tzinfo=timezone.utc)).days)
+    for key in ("ccb91f29d6744675", "50c2cd9b5e18e390"):
+        try:
+            games = get("https://lscluster.hockeytech.com/feed/index.php", {
+                "feed": "modulekit", "view": "scorebar", "client_code": "ahl", "key": key,
+                "fmt": "json", "lang": "en", "numberofdaysback": jours,
+                "numberofdaysahead": 4, "limit": 2000})["SiteKit"]["Scorebar"]
+            break
+        except Exception as e:
+            print("Erreur ahl", type(e).__name__)
+    else:
+        return []
+    out = []
+    for g in games:
+        try:
+            s = str(g["GameStatus"])
+            out.append(match(f"ahl-{g['ID']}", datetime.fromisoformat(g["GameDateISO8601"].replace("Z", "+00:00")),
+                             s == "4", s == "1", g["HomeLongName"], g["VisitorLongName"],
+                             int(g.get("HomeGoals") or 0), int(g.get("VisitorGoals") or 0),
+                             g.get("HomeLogo", ""), g.get("VisitorLogo", "")))
+        except (KeyError, ValueError, TypeError):
+            pass
+    return out
+
+def lire_khl():
+    debut = int(datetime(SAISON, 9, 1, tzinfo=timezone.utc).timestamp())
+    fin = int((NOW + timedelta(days=4)).timestamp())
+    out = {}
+    for page in range(1, 81):
+        try:
+            data = get("https://khl.api.webcaster.pro/api/khl_mobile/events_v2.json", {
+                "locale": "en", "order_direction": "asc", "page": page,
+                "q[start_at_gt_time_from_unixtime]": debut, "q[start_at_lt_time_from_unixtime]": fin})
+        except Exception as e:
+            print("Erreur khl", type(e).__name__)
+            break
+        avant = len(out)
+        for item in data:
+            try:
+                e = item.get("event", item)
+                sc = re.match(r"\s*(\d+)\s*:\s*(\d+)", str(e.get("score") or ""))
+                bd, be = (int(sc[1]), int(sc[2])) if sc else (0, 0)
+                a, b, etat = e["team_a"], e["team_b"], e.get("game_state_key")
+                out[e["id"]] = match(f"khl-{e['id']}", datetime.fromtimestamp(e["start_at"] / 1000, timezone.utc),
+                                     etat == "finished" and bd != be, etat == "not_yet_started",
+                                     a["name"], b["name"], bd, be, a.get("image") or "", b.get("image") or "")
+            except (KeyError, TypeError, ValueError):
+                pass
+        if len(out) == avant:
+            break
+    return list(out.values())
+
 def forces(matchs):
     md = sum(m["bd"] for m in matchs) / len(matchs)
     me = sum(m["be"] for m in matchs) / len(matchs)
@@ -51,19 +115,31 @@ def forces(matchs):
 def poisson(l, n=15):
     return [math.exp(-l) * l**k / math.factorial(k) for k in range(n)]
 
-def marches(sport, ld, le, dom, ext):
+def marches(sport, ld, le, dom, ext, ligne=5):
     if sport == "Basket":
         p = 0.5 * (1 + math.erf((ld - le) / (15 * math.sqrt(2))))
-        return {f"Victoire {dom}": p, f"Victoire {ext}": 1 - p}
+        r = {f"Victoire {dom}": p, f"Victoire {ext}": 1 - p}
+        # total de points : on garde la ligne la plus exigeante qui atteint le seuil
+        plus = lambda x: 0.5 * (1 + math.erf((ld + le - x) / (18 * math.sqrt(2))))
+        lignes = (215.5, 225.5, 235.5, 245.5)
+        for x in reversed(lignes):
+            if plus(x) >= SEUIL:
+                r[f"Plus de {x} points".replace(".", ",")] = plus(x)
+                break
+        for x in lignes:
+            if 1 - plus(x) >= SEUIL:
+                r[f"Moins de {x} points".replace(".", ",")] = 1 - plus(x)
+                break
+        return r
     a, b = poisson(ld), poisson(le)
     g = {(i, j): a[i] * b[j] for i in range(15) for j in range(15)}
     tot = sum(g.values())
     P = lambda cond: sum(v for k, v in g.items() if cond(*k)) / tot
     v, n = P(lambda i, j: i > j), P(lambda i, j: i == j)
     if sport == "Hockey":
-        over = P(lambda i, j: i + j > 5)
+        over = P(lambda i, j: i + j > ligne)
         return {f"Victoire {dom}": v + n/2, f"Victoire {ext}": 1 - v - n/2,
-                "Plus de 5,5 buts": over, "Moins de 5,5 buts": 1 - over}
+                f"Plus de {ligne},5 buts": over, f"Moins de {ligne},5 buts": 1 - over}
     btts = P(lambda i, j: i > 0 and j > 0)
     o25, o35 = P(lambda i, j: i + j > 2), P(lambda i, j: i + j > 3)
     return {f"Victoire {dom}": v, f"Victoire {ext}": 1 - v - n,
@@ -89,11 +165,14 @@ if os.path.exists("data.json"):
 
 for sport, ligues in LIGUES.items():
     for ligue in ligues:
-        matchs = {}
-        mois = sorted({f"{NOW + timedelta(days=j):%Y%m}" for j in range(-300, 4)})
-        for x in mois:  # ESPN n'accepte plus les plages de dates : un mois à la fois
-            for m in lire(ligue, x):
-                matchs[m["id"]] = m
+        if ligue in ("ahl", "khl"):
+            matchs = {m["id"]: m for m in (lire_ahl() if ligue == "ahl" else lire_khl())}
+        else:
+            matchs = {}
+            mois = sorted({f"{NOW + timedelta(days=j):%Y%m}" for j in range(-300, 4)})
+            for x in mois:  # ESPN n'accepte plus les plages de dates : un mois à la fois
+                for m in lire(ligue, x):
+                    matchs[m["id"]] = m
         finis = [m for m in matchs.values() if m["fini"]]
         for p in suivi.values():
             m = matchs.get(p["id"])
@@ -108,7 +187,7 @@ for sport, ligues in LIGUES.items():
             debut = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
             if m["etat"] != "pre" or debut <= NOW or debut > NOW + timedelta(days=3) or not h or not a or min(h[2], a[2]) < 8:
                 continue
-            for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"]).items():
+            for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
                 cle = f"{m['id']}|{nom}"
                 if proba >= SEUIL and cle not in suivi:
                     suivi[cle] = {"cle": cle, "id": m["id"], "sport": sport, "ligue": ligue,
@@ -127,7 +206,7 @@ for sport, ligues in LIGUES.items():
             h, a = f0.get(m["dom"]), f0.get(m["ext"])
             if not h or not a or min(h[2], a[2]) < 8:
                 continue
-            for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"]).items():
+            for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
                 if proba >= SEUIL:
                     p = {"cle": f"{m['id']}|{nom}", "id": m["id"], "sport": sport, "ligue": ligue,
                          "date": m["date"], "dom": m["dom"], "ext": m["ext"],
