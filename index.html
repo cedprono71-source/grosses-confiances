@@ -53,7 +53,7 @@ function voir(){
    for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const k=cle(new Date(y,m,i)),n=vus.filter(p=>cle(p.date)==k).length;g+=btn(`data-j="${i}"`,i==J.getDate(),`${i}<i>${n||""}</i>`)}
    h+=`<div class="box" id="cal">${g}</div>`;
   }
-  const l=vus.filter(p=>cle(p.date)==cle(J)).sort((a,b)=>b.proba-a.proba);
+  const l=vus.filter(p=>cle(p.date)==cle(J)).sort((a,b)=>new Date(a.date)-new Date(b.date)||a.id.localeCompare(b.id)||b.proba-a.proba);
   h+=`<div class="box"><h2>${date(J,{weekday:"long",day:"numeric",month:"long"})}</h2><p><small>${l.length} pronostic(s)</small></p>${l.map(carte).join("")}</div>`;
  }else if(V=="suivi"){
   const F=L.filter(p=>p.ok!==null).sort((a,b)=>new Date(b.date)-new Date(a.date)),g={};
