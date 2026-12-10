@@ -1,7 +1,8 @@
 import json, math, os, urllib.request
 from datetime import datetime, timedelta, timezone
 
-SEUIL = 0.70
+SEUIL = 0.65
+LOGOS = {}
 LIGUES = {
     "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
              "soccer/uefa.champions", "soccer/uefa.europa", "soccer/uefa.europa.conf",
@@ -27,6 +28,7 @@ def lire(ligue, mois):
                 continue  # pré-saison
             c = {x["homeAway"]: x for x in ev["competitions"][0]["competitors"]}
             t = ev["status"]["type"]
+            LOGOS[ev["id"]] = (c["home"]["team"].get("logo", ""), c["away"]["team"].get("logo", ""))
             out.append({"id": ev["id"], "date": ev["date"], "etat": t["state"], "fini": t["completed"],
                         "dom": c["home"]["team"]["displayName"], "ext": c["away"]["team"]["displayName"],
                         "bd": int(c["home"].get("score") or 0), "be": int(c["away"].get("score") or 0)})
@@ -133,6 +135,10 @@ for sport, ligues in LIGUES.items():
                     p["ok"] = gagne(p, m["bd"], m["be"])
                     suivi[p["cle"]] = p
         print(ligue, "OK")
+
+for p in suivi.values():
+    if p["id"] in LOGOS:
+        p["ld"], p["le"] = LOGOS[p["id"]]
 
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump({"maj": NOW.isoformat(), "pronos": list(suivi.values())}, f, ensure_ascii=False)
