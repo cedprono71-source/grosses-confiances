@@ -26,7 +26,7 @@ const cle=d=>new Date(d).toLocaleDateString("sv-SE");
 let J=cle(new Date()),M=new Date();M.setDate(1);
 const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
 const onglets=(l,a,k)=>l.map(x=>`<button data-${k}="${x}" class="${x==a?"on":""}">${x}</button>`).join("");
-const carte=p=>`<div class="m"><div class="p">${p.ok===null?Math.round(p.proba*100)+"%":p.ok?"✅":"❌"}</div><div><b>${p.marche}</b><small>${p.dom} – ${p.ext}</small><small>${p.sport}, ${date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · ${Math.round(p.proba*100)}%</small></div></div>`;
+const carte=p=>`<div class="m"><div class="p">${p.ok===null?Math.round(p.proba*100)+"%":p.ok?"✅":"❌"}</div><div><b>${p.marche}</b><small>${p.dom} – ${p.ext}</small><small>${p.sport}, ${date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · ${Math.round(p.proba*100)}%${p.test?" · test":""}</small></div></div>`;
 function voir(){
  $("v").innerHTML=onglets(["Calendrier","Suivi"],V,"v");
  $("sp").innerHTML=onglets(["Tous","Foot","Hockey","Basket"],S,"s");
