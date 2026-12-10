@@ -49,7 +49,7 @@ def poisson(l, n=15):
 
 def marches(sport, ld, le, dom, ext):
     if sport == "Basket":
-        p = 0.5 * (1 + math.erf((ld - le) / (12 * math.sqrt(2))))
+        p = 0.5 * (1 + math.erf((ld - le) / (15 * math.sqrt(2))))
         return {f"Victoire {dom}": p, f"Victoire {ext}": 1 - p}
     a, b = poisson(ld), poisson(le)
     g = {(i, j): a[i] * b[j] for i in range(15) for j in range(15)}
@@ -79,7 +79,9 @@ def gagne(p, bd, be):
 suivi = {}
 if os.path.exists("data.json"):
     with open("data.json", encoding="utf-8") as f:
-        suivi = {p["cle"]: p for p in json.load(f)["pronos"]}
+        suivi = {p["cle"]: p for p in json.load(f)["pronos"]
+                 # retire les pronos encore trop lointains
+                 if datetime.fromisoformat(p["date"].replace("Z", "+00:00")) <= NOW + timedelta(days=3)}
 
 for sport, ligues in LIGUES.items():
     for ligue in ligues:
@@ -100,7 +102,7 @@ for sport, ligues in LIGUES.items():
         for m in matchs.values():
             h, a = f.get(m["dom"]), f.get(m["ext"])
             debut = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
-            if m["etat"] != "pre" or debut <= NOW or not h or not a or min(h[2], a[2]) < 8:
+            if m["etat"] != "pre" or debut <= NOW or debut > NOW + timedelta(days=3) or not h or not a or min(h[2], a[2]) < 8:
                 continue
             for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"]).items():
                 cle = f"{m['id']}|{nom}"
