@@ -3,7 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 SEUIL = 0.70
 LIGUES = {
-    "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1"],
+    "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
+             "soccer/uefa.champions", "soccer/uefa.europa", "soccer/uefa.europa.conf",
+             "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1"],
     "Hockey": ["hockey/nhl"],
     "Basket": ["basketball/nba"],
 }
