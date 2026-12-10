@@ -1,1 +1,30 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grosses confiances</title>
+<style>
+:root{color-scheme:light dark;--f:#eef3f1;--c:#fff;--t:#10261f;--a:#0b7a55}
+@media(prefers-color-scheme:dark){:root{--f:#0f1d19;--c:#182b25;--t:#e6f2ed;--a:#4fd1a1}}
+body{margin:0 auto;max-width:600px;padding:12px;background:var(--f);color:var(--t);font-family:system-ui,sans-serif}
+h1{font-size:1.4rem}button{padding:8px 12px;margin:0 4px 6px 0;border:1px solid var(--a);border-radius:20px;background:none;color:inherit}
+button.on{background:var(--a);color:var(--f)}
+.m{display:flex;gap:12px;align-items:center;background:var(--c);padding:10px;border-radius:10px;margin:8px 0}
+.p{font-size:1.6rem;font-weight:800;color:var(--a);min-width:3.2em}small{opacity:.7;display:block}
+</style>
+<h1>Grosses confiances</h1><nav></nav><main>Chargement…</main><h2>Réussite réelle</h2><div id="s"></div>
+<script>
+let D=[],S="Tous";
+const nav=document.querySelector("nav"),main=document.querySelector("main");
+function voir(){
+ nav.innerHTML=["Tous","Foot","Hockey","Basket"].map(x=>`<button class="${x==S?"on":""}">${x}</button>`).join("");
+ const l=D.filter(p=>(S=="Tous"||p.sport==S)&&new Date(p.date)>new Date()).sort((a,b)=>b.proba-a.proba);
+ main.innerHTML=l.map(p=>`<div class="m"><div class="p">${Math.round(p.proba*100)}%</div><div><b>${p.marche}</b><small>${p.dom} – ${p.ext}</small><small>${p.sport}, ${new Date(p.date).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div></div>`).join("")||"Aucune grosse confiance pour le moment.";
+ const g={};
+ D.filter(p=>p.ok!==null&&(S=="Tous"||p.sport==S)).forEach(p=>{
+  const k=p.sport+", "+(p.marche.startsWith("Victoire")?"Victoire":p.marche);
+  g[k]=g[k]||[0,0];g[k][0]+=p.ok?1:0;g[k][1]++});
+ document.getElementById("s").innerHTML=Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")||"Pas encore de match terminé.";
+}
+nav.onclick=e=>{if(e.target.tagName=="BUTTON"){S=e.target.textContent;voir()}};
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j.pronos;voir()}).catch(()=>main.textContent="Pas encore de données : lance la mise à jour sur GitHub (Actions).");
+</script></html>
 
