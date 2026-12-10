@@ -9,9 +9,9 @@ LIGUES = {
 }
 NOW = datetime.now(timezone.utc)
 
-def lire(ligue, debut, fin):
+def lire(ligue, mois):
     url = (f"https://site.api.espn.com/apis/site/v2/sports/{ligue}/scoreboard"
-           f"?dates={debut:%Y%m%d}-{fin:%Y%m%d}&limit=1000")
+           f"?dates={mois}&limit=1000")
     try:
         with urllib.request.urlopen(url, timeout=30) as r:
             events = json.load(r).get("events", [])
@@ -83,11 +83,11 @@ if os.path.exists("data.json"):
 
 for sport, ligues in LIGUES.items():
     for ligue in ligues:
-        matchs, d = {}, NOW - timedelta(days=300)
-        while d < NOW + timedelta(days=3):
-            for m in lire(ligue, d, min(d + timedelta(days=29), NOW + timedelta(days=3))):
+        matchs = {}
+        mois = sorted({f"{NOW + timedelta(days=j):%Y%m}" for j in range(-300, 4)})
+        for x in mois:  # ESPN n'accepte plus les plages de dates : un mois à la fois
+            for m in lire(ligue, x):
                 matchs[m["id"]] = m
-            d += timedelta(days=30)
         finis = [m for m in matchs.values() if m["fini"]]
         for p in suivi.values():
             m = matchs.get(p["id"])
@@ -112,4 +112,3 @@ for sport, ligues in LIGUES.items():
 
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump({"maj": NOW.isoformat(), "pronos": list(suivi.values())}, f, ensure_ascii=False)
-
