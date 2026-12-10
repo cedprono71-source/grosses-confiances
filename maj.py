@@ -110,6 +110,26 @@ for sport, ligues in LIGUES.items():
                     suivi[cle] = {"cle": cle, "id": m["id"], "sport": sport, "ligue": ligue,
                                   "date": m["date"], "dom": m["dom"], "ext": m["ext"],
                                   "marche": nom, "proba": round(proba, 3), "ok": None}
+        # matchs déjà joués (30 jours) : calcul avec les seuls résultats d'AVANT le match
+        directs = {p["id"] for p in suivi.values() if not p.get("test")}
+        limite = f"{NOW - timedelta(days=30):%Y-%m-%d}"
+        for m in finis:
+            if m["date"][:10] < limite or m["id"] in directs:
+                continue
+            avant = [x for x in finis if x["date"][:10] < m["date"][:10]]
+            if len(avant) < 40:
+                continue
+            md0, me0, f0 = forces(avant)
+            h, a = f0.get(m["dom"]), f0.get(m["ext"])
+            if not h or not a or min(h[2], a[2]) < 8:
+                continue
+            for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"]).items():
+                if proba >= SEUIL:
+                    p = {"cle": f"{m['id']}|{nom}", "id": m["id"], "sport": sport, "ligue": ligue,
+                         "date": m["date"], "dom": m["dom"], "ext": m["ext"],
+                         "marche": nom, "proba": round(proba, 3), "test": True}
+                    p["ok"] = gagne(p, m["bd"], m["be"])
+                    suivi[p["cle"]] = p
         print(ligue, "OK")
 
 with open("data.json", "w", encoding="utf-8") as f:
