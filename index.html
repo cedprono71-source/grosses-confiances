@@ -34,8 +34,9 @@ const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
 const ICO={Tous:"🏅",Foot:"⚽",Hockey:"🏒",Basket:"🏀"};
 const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`;
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
+const nom=p=>({ahl:"AHL",khl:"KHL","hockey/nhl":"NHL"})[p.ligue]||p.sport;
 const carte=p=>{const x=Math.round(p.proba*100),h=date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
- return `<details><summary><div class="o" style="--p:${x}%"><b>${p.ok===null?x+"%":p.ok?"✅":"❌"}</b></div><div><b>${p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${p.sport}, ${h}</small></div><span>›</span></summary><small>Confiance : ${x}% · ${p.ok===null?"en attente":p.ok?"réussi":"perdu"}${p.test?" · test":""}</small></details>`};
+ return `<details><summary><div class="o" style="--p:${x}%"><b>${p.ok===null?x+"%":p.ok?"✅":"❌"}</b></div><div><b>${p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span></summary><small>Confiance : ${x}% · ${p.ok===null?"en attente":p.ok?"réussi":"perdu"}${p.test?" · test":""}</small></details>`};
 function voir(){
  const jour=V=="home"||V=="cal";
  $("#haut").innerHTML=btn('data-v="cal"',jour,"📅 Calendrier")+btn('data-v="suivi"',V=="suivi","📊 Suivi");
@@ -56,7 +57,7 @@ function voir(){
   h+=`<div class="box"><h2>${date(J,{weekday:"long",day:"numeric",month:"long"})}</h2><p><small>${l.length} pronostic(s)</small></p>${l.map(carte).join("")}</div>`;
  }else if(V=="suivi"){
   const F=L.filter(p=>p.ok!==null).sort((a,b)=>new Date(b.date)-new Date(a.date)),g={};
-  F.forEach(p=>{const k=p.sport+", "+(p.marche.startsWith("Victoire")?"Victoire":p.marche);g[k]=g[k]||[0,0];g[k][0]+=p.ok?1:0;g[k][1]++});
+  F.forEach(p=>{const k=nom(p)+", "+(p.marche.startsWith("Victoire")?"Victoire":p.marche);g[k]=g[k]||[0,0];g[k][0]+=p.ok?1:0;g[k][1]++});
   const ok=F.filter(p=>p.ok).length;
   h=F.length?`<div class="box"><h2>${Math.round(ok/F.length*100)}% de réussite (${ok}/${F.length})</h2>${Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")}</div>${F.slice(0,50).map(carte).join("")}`:"<p>Pas encore de match terminé.</p>";
  }else{
