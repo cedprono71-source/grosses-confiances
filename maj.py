@@ -6,9 +6,11 @@ LOGOS = {}
 LIGUES = {
     "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
              "soccer/uefa.champions", "soccer/uefa.europa", "soccer/uefa.europa.conf",
-             "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1"],
+             "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1",
+             "soccer/fra.coupe_de_france", "soccer/rsa.1", "soccer/aus.1", "soccer/jpn.1"],
     "Hockey": ["hockey/nhl", "ahl", "khl"],
     "Basket": ["basketball/nba"],
+    "NFL": ["football/nfl"],
 }
 NOW = datetime.now(timezone.utc)
 
@@ -116,12 +118,16 @@ def poisson(l, n=15):
     return [math.exp(-l) * l**k / math.factorial(k) for k in range(n)]
 
 def marches(sport, ld, le, dom, ext, ligne=5):
-    if sport == "Basket":
-        p = 0.5 * (1 + math.erf((ld - le) / (15 * math.sqrt(2))))
+    if sport in ("Basket", "NFL"):
+        # écart-type de l'écart, écart-type du total, lignes de total de points
+        if sport == "Basket":
+            sd_diff, sd_tot, lignes = 15, 18, (215.5, 225.5, 235.5, 245.5)
+        else:
+            sd_diff, sd_tot, lignes = 13.5, 13.5, (34.5, 38.5, 42.5, 46.5, 50.5, 54.5)
+        p = 0.5 * (1 + math.erf((ld - le) / (sd_diff * math.sqrt(2))))
         r = {f"Victoire {dom}": p, f"Victoire {ext}": 1 - p}
         # total de points : on garde la ligne la plus exigeante qui atteint le seuil
-        plus = lambda x: 0.5 * (1 + math.erf((ld + le - x) / (18 * math.sqrt(2))))
-        lignes = (215.5, 225.5, 235.5, 245.5)
+        plus = lambda x: 0.5 * (1 + math.erf((ld + le - x) / (sd_tot * math.sqrt(2))))
         for x in reversed(lignes):
             if plus(x) >= SEUIL:
                 r[f"Plus de {x} points".replace(".", ",")] = plus(x)
