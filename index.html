@@ -11,6 +11,7 @@ h1{margin:0;font-size:2rem;line-height:1;font-style:italic;text-transform:upperc
 button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;border-radius:14px}
 button.on{background:linear-gradient(#0b4fd0,#0a2f8a);box-shadow:0 0 12px var(--b),inset 0 0 0 1px #4aa3ff}
 .r{display:flex;gap:6px;margin-bottom:10px}.r button{flex:1;border:1px solid var(--l);font-size:.9rem}
+#sp button{font-size:.75rem;padding:10px 2px}
 .box{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:8px;margin-bottom:10px}
 .barre{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize}.barre button{font-size:1.6rem;padding:0 14px}
 #cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}#cal button{padding:6px 0}#cal i{display:block;height:1em;font-size:.65rem;font-style:normal;color:#35c8ff}
@@ -31,7 +32,7 @@ nav button{flex:1;font-size:.75rem}
 let D=[],S="Tous",V="home",J=new Date(),seuil=0.65;
 const $=s=>document.querySelector(s),cle=d=>new Date(d).toLocaleDateString("sv-SE");
 const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
-const ICO={Tous:"🏅",Foot:"⚽",Hockey:"🏒",Basket:"🏀"};
+const ICO={Tous:"🏅",Foot:"⚽",Hockey:"🏒",Basket:"🏀",NFL:"🏈"};
 const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`;
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
 const nom=p=>({ahl:"AHL",khl:"KHL","hockey/nhl":"NHL"})[p.ligue]||p.sport;
