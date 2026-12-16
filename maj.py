@@ -8,11 +8,16 @@ LIGUES = {
     "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
              "soccer/uefa.champions", "soccer/uefa.europa", "soccer/uefa.europa.conf",
              "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1",
-             "soccer/fra.coupe_de_france", "soccer/rsa.1", "soccer/aus.1", "soccer/jpn.1"],
+             "soccer/fra.coupe_de_france", "soccer/rsa.1", "soccer/aus.1", "soccer/jpn.1",
+             "soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
+             "soccer/per.1", "soccer/bol.1", "soccer/ven.1"],
     "Hockey": ["hockey/nhl", "ahl", "khl"],
     "Basket": ["basketball/nba"],
     "NFL": ["football/nfl"],
 }
+# compétitions absentes de la liste ANJ (onglet "Hors France")
+HORS_FRANCE = {"soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
+               "soccer/per.1", "soccer/bol.1", "soccer/ven.1"}
 NOW = datetime.now(timezone.utc)
 
 def lire(ligue, mois):
@@ -238,6 +243,7 @@ for sport, ligues in LIGUES.items():
         print(ligue, "OK")
 
 for p in suivi.values():
+    p["hf"] = p["ligue"] in HORS_FRANCE
     if p["id"] in LOGOS:
         p["ld"], p["le"] = LOGOS[p["id"]]
 
