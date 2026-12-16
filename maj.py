@@ -2,6 +2,7 @@ import json, math, os, re, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 SEUIL = 0.65
+SEUIL_SUR = 0.80  # marchés foot naturellement très probables
 LOGOS = {}
 LIGUES = {
     "Foot": ["soccer/fra.1", "soccer/eng.1", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/ned.1", "soccer/por.1",
@@ -144,11 +145,19 @@ def marches(sport, ld, le, dom, ext, ligne=5):
     v, n = P(lambda i, j: i > j), P(lambda i, j: i == j)
     if sport == "Hockey":
         over = P(lambda i, j: i + j > ligne)
-        return {f"Victoire {dom}": v + n/2, f"Victoire {ext}": 1 - v - n/2,
+        return {"Domicile plus de 2,5 buts": P(lambda i, j: i > 2),
+                "Extérieur plus de 2,5 buts": P(lambda i, j: j > 2),
+                f"Victoire {dom}": v + n/2, f"Victoire {ext}": 1 - v - n/2,
                 f"Plus de {ligne},5 buts": over, f"Moins de {ligne},5 buts": 1 - over}
     btts = P(lambda i, j: i > 0 and j > 0)
     o25, o35 = P(lambda i, j: i + j > 2), P(lambda i, j: i + j > 3)
-    return {f"Victoire {dom}": v, f"Victoire {ext}": 1 - v - n,
+    surs = {"Double chance 1X": v + n, "Double chance X2": 1 - v, "Double chance 12": 1 - n,
+            "Plus de 1,5 buts": P(lambda i, j: i + j > 1),
+            "Moins de 4,5 buts": P(lambda i, j: i + j < 5),
+            "Domicile plus de 0,5 but": P(lambda i, j: i > 0),
+            "Extérieur plus de 0,5 but": P(lambda i, j: j > 0)}
+    return {**{k: x for k, x in surs.items() if x >= SEUIL_SUR},
+            f"Victoire {dom}": v, f"Victoire {ext}": 1 - v - n,
             "BTTS oui": btts, "BTTS non": 1 - btts,
             "Plus de 2,5 buts": o25, "Moins de 2,5 buts": 1 - o25,
             "Plus de 3,5 buts": o35, "Moins de 3,5 buts": 1 - o35}
@@ -157,6 +166,11 @@ def gagne(p, bd, be):
     m = p["marche"]
     if m.startswith("Victoire"):
         return bd > be if m == f"Victoire {p['dom']}" else be > bd
+    if m.startswith(("Domicile", "Extérieur")):
+        buts = bd if m.startswith("Domicile") else be
+        return buts > float(m.split()[3].replace(",", "."))
+    if m.startswith("Double chance"):
+        return {"1X": bd >= be, "X2": be >= bd, "12": bd != be}[m.split()[-1]]
     if m.startswith("BTTS"):
         return (bd > 0 and be > 0) == m.endswith("oui")
     ligne = float(m.split()[2].replace(",", "."))
@@ -187,6 +201,8 @@ for sport, ligues in LIGUES.items():
         if len(finis) < 40:
             print(ligue, "historique insuffisant :", len(finis))
             continue
+        # les données sont là : on efface les anciens tests de cette ligue avant de les recalculer
+        suivi = {k: p for k, p in suivi.items() if not (p.get("test") and p["ligue"] == ligue)}
         md, me, f = forces(finis)
         for m in matchs.values():
             h, a = f.get(m["dom"]), f.get(m["ext"])
