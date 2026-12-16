@@ -21,6 +21,7 @@ summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;alig
 .o{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#1fb6ff var(--p),#132c66 0)}
 .o b{width:56px;height:56px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:1.15rem}
 small{display:block;color:#b9c8ee;margin-top:3px}p{margin:8px 6px}
+.st{margin:0 0 10px;background:var(--c)}.st summary{display:flex;justify-content:space-between;align-items:center}.st h2{margin:0}.st summary span{font-size:1.4rem}.st[open] summary span{transform:rotate(90deg)}
 .slogan{text-align:center;font-style:italic;font-weight:700;padding:18px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#051236;border-top:1px solid var(--l);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 nav button{flex:1;font-size:.75rem}
@@ -61,7 +62,7 @@ function voir(){
   const F=L.filter(p=>p.ok!==null).sort((a,b)=>new Date(b.date)-new Date(a.date)),g={};
   F.forEach(p=>{const k=nom(p)+", "+(p.marche.startsWith("Victoire")?"Victoire":p.marche);g[k]=g[k]||[0,0];g[k][0]+=p.ok?1:0;g[k][1]++});
   const ok=F.filter(p=>p.ok).length;
-  h=F.length?`<div class="box"><h2>${Math.round(ok/F.length*100)}% de réussite (${ok}/${F.length})</h2>${Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")}</div>${F.slice(0,50).map(carte).join("")}`:"<p>Pas encore de match terminé.</p>";
+  h=F.length?`<details class="st"><summary><h2>${Math.round(ok/F.length*100)}% de réussite (${ok}/${F.length})</h2><span>›</span></summary>${Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")}</details>${F.slice(0,50).map(carte).join("")}`:"<p>Pas encore de match terminé.</p>";
  }else{
   h=`<div class="box"><h2>Confiance minimum affichée</h2><div class="r">${[0.65,0.7,0.75,0.8,0.85].map(s=>btn(`data-m="${s}"`,s==seuil,Math.round(s*100)+"%")).join("")}</div><p><small>S'applique au calendrier. Le Suivi garde tous les pronos.</small></p></div>`;
  }
