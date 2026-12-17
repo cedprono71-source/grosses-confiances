@@ -281,6 +281,22 @@ def lire_tennis(circuit):
                         pass
     return out
 
+# surface d'après le nom du tournoi ; tout ce qui n'est pas listé = dur
+TERRE = ("Chile Open", "Argentina Open", "Rio Open", "Clay Court", "Hassan II", "Tiriac", "BMW Open", "Barcelona",
+         "Mutua Madrid", "Villa de Madrid", "Monte-Carlo", "Geneva", "Hamburg", "Internazionali", "Roland Garros",
+         "Gstaad", "Generali Open", "Estoril", "Nordea", "Umag", "Colsanitas", "Charleston", "Oeiras Jamor Ladies",
+         "Oeiras Open CETO", "Dubrovnik", "Megasaray", "Catalonia", "Saint Malo", "Rouen", "Porsche", "Linz",
+         "Huzhou", "Lalla Meryem", "Strasbourg", "Istanbul", "Parma", "Trophée Clarins", "Makarska", "Fontana",
+         "Puglie", "ATV Bancomat", "Palermo", "Iasi", "Grand Est", "Montreux", "Ljubljana", "Antalya", "Valencia",
+         "Tolentino", "Quito", "Cali Open", "Curitiba", "LP Open")
+GAZON = ("Wimbledon", "Boss Open", "HSBC Championships", "Eastbourne", "Libéma", "Terra Wortmann",
+         "Mallorca Championships", "Bad Homburg", "Berlin Tennis", "Birmingham", "Ilkley", "Nottingham", "Hall of Fame")
+
+def surface(tournoi):
+    if any(x in tournoi for x in GAZON):
+        return "gazon"
+    return "terre" if any(x in tournoi for x in TERRE) else "dur"
+
 for circuit in ("atp", "wta"):
     ligue = f"tennis/{circuit}"
     matchs = lire_tennis(circuit)
@@ -288,9 +304,6 @@ for circuit in ("atp", "wta"):
     finis = sorted((m for m in matchs.values() if m["statut"] == "STATUS_FINAL" and m["g1"] != m["g2"]),
                    key=lambda m: m["date"])
     print(ligue, "matchs trouvés :", len(matchs), "| terminés :", len(finis))
-    # liste des tournois (avec le mois), pour ajouter les surfaces ensuite
-    for nom_t in sorted({f"{m['date'][5:7]} {m['tournoi']}" for m in matchs.values()}):
-        print("  TOURNOI", circuit, nom_t)
     for cle, p in list(suivi.items()):
         m = matchs.get(p["id"])
         if p["ligue"] != ligue or p.get("test") or p["ok"] is not None or not m or m["etat"] != "post":
@@ -304,12 +317,22 @@ for circuit in ("atp", "wta"):
         continue
     suivi = {k: p for k, p in suivi.items() if not (p.get("test") and p["ligue"] == ligue)}
     elo, nb = {}, {}
+    es, ns_ = {}, {}  # classement et nombre de matchs par surface
+    bilan = {"sans": [0, 0], "avec": [0, 0]}
+    six_mois = f"{NOW - timedelta(days=180):%Y-%m-%d}"
+
+    def note(nom_j, surf):
+        # le classement de surface pèse jusqu'à 50 %, selon le nombre de matchs sur cette surface
+        k = (surf, nom_j)
+        w = 0.5 * min(ns_.get(k, 0), 10) / 10
+        return (1 - w) * elo[nom_j] + w * es.get(k, 1500)
 
     def pronos(m):
         a, b = m["dom"], m["ext"]
         if min(nb.get(a, 0), nb.get(b, 0)) < 10:
             return []
-        x = 1 / (1 + 10 ** ((elo[b] - elo[a]) / 400))
+        surf = surface(m["tournoi"])
+        x = 1 / (1 + 10 ** ((note(b, surf) - note(a, surf)) / 400))
         return [{"cle": f"{m['id']}|Victoire {n}", "id": m["id"], "sport": "Tennis", "ligue": ligue,
                  "date": m["date"], "dom": a, "ext": b, "marche": f"Victoire {n}", "proba": round(q, 3)}
                 for n, q in ((a, x), (b, 1 - x)) if q >= SEUIL]
@@ -318,6 +341,18 @@ for circuit in ("atp", "wta"):
     limite = f"{NOW - timedelta(days=30):%Y-%m-%d}"
     for jour in sorted({m["date"][:10] for m in finis}):
         du_jour = [m for m in finis if m["date"][:10] == jour]
+        # contrôle sur 6 mois : avec et sans surface
+        if jour >= six_mois:
+            for m in du_jour:
+                a, b = m["dom"], m["ext"]
+                if min(nb.get(a, 0), nb.get(b, 0)) < 10:
+                    continue
+                surf = surface(m["tournoi"])
+                for mode, ra, rb in (("sans", elo[a], elo[b]), ("avec", note(a, surf), note(b, surf))):
+                    x = 1 / (1 + 10 ** ((rb - ra) / 400))
+                    if max(x, 1 - x) >= SEUIL:
+                        bilan[mode][0] += m["g1"] == (x > 0.5)
+                        bilan[mode][1] += 1
         # on prédit toute la journée AVANT d'intégrer ses résultats
         if jour >= limite:
             for m in du_jour:
@@ -334,6 +369,15 @@ for circuit in ("atp", "wta"):
             for n, r, signe in ((a, ra, 1), (b, rb, -1)):
                 elo[n] = r + signe * ecart * 250 / (nb.get(n, 0) + 5) ** 0.4
                 nb[n] = nb.get(n, 0) + 1
+            k1, k2 = (surface(m["tournoi"]), a), (surface(m["tournoi"]), b)
+            r1, r2 = es.get(k1, 1500), es.get(k2, 1500)
+            ecart_s = (1 if m["g1"] else 0) - 1 / (1 + 10 ** ((r2 - r1) / 400))
+            for k, r, signe in ((k1, r1, 1), (k2, r2, -1)):
+                es[k] = r + signe * ecart_s * 250 / (ns_.get(k, 0) + 5) ** 0.4
+                ns_[k] = ns_.get(k, 0) + 1
+    for mode, (ok, tot) in bilan.items():
+        if tot:
+            print(f"{ligue} contrôle 6 mois, {mode} surface : {ok}/{tot} = {100 * ok / tot:.1f} %")
     for m in matchs.values():
         debut = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
         if m["etat"] == "pre" and NOW < debut <= NOW + timedelta(days=3):
