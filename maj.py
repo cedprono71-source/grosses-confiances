@@ -273,7 +273,7 @@ def lire_tennis(circuit):
                         a1, a2 = j1["athlete"], j2["athlete"]
                         t = c["status"]["type"]
                         ident = f"tennis-{c['id']}"
-                        out[ident] = {"id": ident, "date": c.get("date") or c["startDate"], "etat": t["state"],
+                        out[ident] = {"id": ident, "tournoi": ev.get("name", "?"), "date": c.get("date") or c["startDate"], "etat": t["state"],
                                       "statut": t.get("name", ""), "dom": a1["displayName"], "ext": a2["displayName"],
                                       "g1": bool(j1.get("winner")), "g2": bool(j2.get("winner"))}
                         LOGOS[ident] = (a1.get("flag", {}).get("href", ""), a2.get("flag", {}).get("href", ""))
@@ -288,6 +288,9 @@ for circuit in ("atp", "wta"):
     finis = sorted((m for m in matchs.values() if m["statut"] == "STATUS_FINAL" and m["g1"] != m["g2"]),
                    key=lambda m: m["date"])
     print(ligue, "matchs trouvés :", len(matchs), "| terminés :", len(finis))
+    # liste des tournois (avec le mois), pour ajouter les surfaces ensuite
+    for nom_t in sorted({f"{m['date'][5:7]} {m['tournoi']}" for m in matchs.values()}):
+        print("  TOURNOI", circuit, nom_t)
     for cle, p in list(suivi.items()):
         m = matchs.get(p["id"])
         if p["ligue"] != ligue or p.get("test") or p["ok"] is not None or not m or m["etat"] != "post":
