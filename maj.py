@@ -142,6 +142,14 @@ def marches(sport, ld, le, dom, ext, ligne=5):
             if 1 - plus(x) >= SEUIL:
                 r[f"Moins de {x} points".replace(".", ",")] = 1 - plus(x)
                 break
+        if sport == "Basket":
+            # points d'une équipe : ligne la plus haute qui atteint le seuil (écart-type 12)
+            for cote, moyenne in (("Domicile", ld), ("Extérieur", le)):
+                for x in (120.5, 115.5, 110.5, 105.5):
+                    q = 0.5 * (1 + math.erf((moyenne - x) / (12 * math.sqrt(2))))
+                    if q >= SEUIL:
+                        r[f"{cote} plus de {x} points".replace(".5", ",5")] = q
+                        break
         return r
     a, b = poisson(ld), poisson(le)
     g = {(i, j): a[i] * b[j] for i in range(15) for j in range(15)}
@@ -241,6 +249,95 @@ for sport, ligues in LIGUES.items():
                     p["ok"] = gagne(p, m["bd"], m["be"])
                     suivi[p["cle"]] = p
         print(ligue, "OK")
+
+# ---------- TENNIS : classement Elo, "Victoire joueur" uniquement ----------
+def lire_tennis(circuit):
+    out = {}
+    genre = "mens-singles" if circuit == "atp" else "womens-singles"
+    # un an d'historique, semaine par semaine, puis les 4 prochains jours
+    jours = list(range(-364, 0, 7)) + list(range(0, 4))
+    for j in jours:
+        try:
+            data = get(f"https://site.api.espn.com/apis/site/v2/sports/tennis/{circuit}/scoreboard",
+                       {"dates": f"{NOW + timedelta(days=j):%Y%m%d}"})
+        except Exception as e:
+            print("Erreur tennis", circuit, type(e).__name__)
+            continue
+        for ev in data.get("events", []):
+            for gr in ev.get("groupings", []):
+                if gr.get("grouping", {}).get("slug") != genre:
+                    continue
+                for c in gr.get("competitions", []):
+                    try:
+                        j1, j2 = c["competitors"]
+                        a1, a2 = j1["athlete"], j2["athlete"]
+                        t = c["status"]["type"]
+                        ident = f"tennis-{c['id']}"
+                        out[ident] = {"id": ident, "date": c.get("date") or c["startDate"], "etat": t["state"],
+                                      "statut": t.get("name", ""), "dom": a1["displayName"], "ext": a2["displayName"],
+                                      "g1": bool(j1.get("winner")), "g2": bool(j2.get("winner"))}
+                        LOGOS[ident] = (a1.get("flag", {}).get("href", ""), a2.get("flag", {}).get("href", ""))
+                    except (KeyError, ValueError, TypeError):
+                        pass
+    return out
+
+for circuit in ("atp", "wta"):
+    ligue = f"tennis/{circuit}"
+    matchs = lire_tennis(circuit)
+    # abandons et forfaits exclus
+    finis = sorted((m for m in matchs.values() if m["statut"] == "STATUS_FINAL" and m["g1"] != m["g2"]),
+                   key=lambda m: m["date"])
+    print(ligue, "matchs trouvés :", len(matchs), "| terminés :", len(finis))
+    for cle, p in list(suivi.items()):
+        m = matchs.get(p["id"])
+        if p["ligue"] != ligue or p.get("test") or p["ok"] is not None or not m or m["etat"] != "post":
+            continue
+        if m in finis:
+            p["ok"] = m["g1"] if p["marche"] == f"Victoire {m['dom']}" else m["g2"]
+        else:
+            del suivi[cle]  # abandon, forfait ou annulation
+    if len(finis) < 200:
+        print(ligue, "historique insuffisant")
+        continue
+    suivi = {k: p for k, p in suivi.items() if not (p.get("test") and p["ligue"] == ligue)}
+    elo, nb = {}, {}
+
+    def pronos(m):
+        a, b = m["dom"], m["ext"]
+        if min(nb.get(a, 0), nb.get(b, 0)) < 10:
+            return []
+        x = 1 / (1 + 10 ** ((elo[b] - elo[a]) / 400))
+        return [{"cle": f"{m['id']}|Victoire {n}", "id": m["id"], "sport": "Tennis", "ligue": ligue,
+                 "date": m["date"], "dom": a, "ext": b, "marche": f"Victoire {n}", "proba": round(q, 3)}
+                for n, q in ((a, x), (b, 1 - x)) if q >= SEUIL]
+
+    directs = {p["id"] for p in suivi.values() if not p.get("test")}
+    limite = f"{NOW - timedelta(days=30):%Y-%m-%d}"
+    for jour in sorted({m["date"][:10] for m in finis}):
+        du_jour = [m for m in finis if m["date"][:10] == jour]
+        # on prédit toute la journée AVANT d'intégrer ses résultats
+        if jour >= limite:
+            for m in du_jour:
+                if m["id"] not in directs:
+                    for p in pronos(m):
+                        p["test"] = True
+                        p["ok"] = m["g1"] if p["marche"] == f"Victoire {m['dom']}" else m["g2"]
+                        suivi[p["cle"]] = p
+        for m in du_jour:
+            a, b = m["dom"], m["ext"]
+            ra, rb = elo.get(a, 1500), elo.get(b, 1500)
+            attendu = 1 / (1 + 10 ** ((rb - ra) / 400))
+            ecart = (1 if m["g1"] else 0) - attendu
+            for n, r, signe in ((a, ra, 1), (b, rb, -1)):
+                elo[n] = r + signe * ecart * 250 / (nb.get(n, 0) + 5) ** 0.4
+                nb[n] = nb.get(n, 0) + 1
+    for m in matchs.values():
+        debut = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
+        if m["etat"] == "pre" and NOW < debut <= NOW + timedelta(days=3):
+            for p in pronos(m):
+                if p["cle"] not in suivi:
+                    p["ok"] = None
+                    suivi[p["cle"]] = p
 
 for p in suivi.values():
     p["hf"] = p["ligue"] in HORS_FRANCE
