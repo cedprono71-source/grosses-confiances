@@ -127,7 +127,7 @@ def marches(sport, ld, le, dom, ext, ligne=5):
     if sport in ("Basket", "NFL"):
         # écart-type de l'écart, écart-type du total, lignes de total de points
         if sport == "Basket":
-            sd_diff, sd_tot, lignes = 15, 18, (215.5, 225.5, 235.5, 245.5)
+            sd_diff, sd_tot, lignes = 15, 18, (225.5, 230.5, 235.5, 240.5)
         else:
             sd_diff, sd_tot, lignes = 13.5, 13.5, (34.5, 38.5, 42.5, 46.5, 50.5, 54.5)
         p = 0.5 * (1 + math.erf((ld - le) / (sd_diff * math.sqrt(2))))
@@ -166,7 +166,6 @@ def marches(sport, ld, le, dom, ext, ligne=5):
     o25, o35 = P(lambda i, j: i + j > 2), P(lambda i, j: i + j > 3)
     surs = {"Double chance 1X": v + n, "Double chance X2": 1 - v, "Double chance 12": 1 - n,
             "Plus de 1,5 buts": P(lambda i, j: i + j > 1),
-            "Moins de 4,5 buts": P(lambda i, j: i + j < 5),
             "Domicile plus de 0,5 but": P(lambda i, j: i > 0),
             "Extérieur plus de 0,5 but": P(lambda i, j: j > 0)}
     return {**{k: x for k, x in surs.items() if x >= SEUIL_SUR},
