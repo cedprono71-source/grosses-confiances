@@ -2,6 +2,7 @@ import json, math, os, re, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 SEUIL = 0.65
+SEUIL_BTTS = 0.60  # BTTS atteint rarement 65 %
 SEUIL_SUR = 0.80  # marchés foot naturellement très probables
 LOGOS = {}
 LIGUES = {
@@ -176,6 +177,9 @@ def marches(sport, ld, le, dom, ext, ligne=5):
             "Plus de 2,5 buts": o25, "Moins de 2,5 buts": 1 - o25,
             "Plus de 3,5 buts": o35, "Moins de 3,5 buts": 1 - o35}
 
+def seuil_de(marche):
+    return SEUIL_BTTS if marche.startswith("BTTS") else SEUIL
+
 def gagne(p, bd, be):
     m = p["marche"]
     if m.startswith("Victoire"):
@@ -225,7 +229,7 @@ for sport, ligues in LIGUES.items():
                 continue
             for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
                 cle = f"{m['id']}|{nom}"
-                if proba >= SEUIL and cle not in suivi:
+                if proba >= seuil_de(nom) and cle not in suivi:
                     suivi[cle] = {"cle": cle, "id": m["id"], "sport": sport, "ligue": ligue,
                                   "date": m["date"], "dom": m["dom"], "ext": m["ext"],
                                   "marche": nom, "proba": round(proba, 3), "ok": None}
@@ -243,7 +247,7 @@ for sport, ligues in LIGUES.items():
             if not h or not a or min(h[2], a[2]) < 8:
                 continue
             for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
-                if proba >= SEUIL:
+                if proba >= seuil_de(nom):
                     p = {"cle": f"{m['id']}|{nom}", "id": m["id"], "sport": sport, "ligue": ligue,
                          "date": m["date"], "dom": m["dom"], "ext": m["ext"],
                          "marche": nom, "proba": round(proba, 3), "test": True}
