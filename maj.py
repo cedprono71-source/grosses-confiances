@@ -11,7 +11,7 @@ LIGUES = {
              "soccer/fra.coupe_de_france", "soccer/rsa.1", "soccer/aus.1", "soccer/jpn.1",
              "soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
              "soccer/per.1", "soccer/bol.1", "soccer/ven.1",
-             "soccer/isr.1", "soccer/uga.1", "soccer/irn.1", "soccer/ban.1"],
+             "soccer/isr.1", "soccer/uga.1"],
     "Hockey": ["hockey/nhl", "ahl", "khl"],
     "Basket": ["basketball/nba"],
     "NFL": ["football/nfl"],
@@ -19,7 +19,7 @@ LIGUES = {
 # compétitions absentes de la liste ANJ (onglet "Hors France")
 HORS_FRANCE = {"soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
                "soccer/per.1", "soccer/bol.1", "soccer/ven.1",
-               "soccer/isr.1", "soccer/uga.1", "soccer/irn.1", "soccer/ban.1"}
+               "soccer/isr.1", "soccer/uga.1"}
 NOW = datetime.now(timezone.utc)
 
 def lire(ligue, mois):
