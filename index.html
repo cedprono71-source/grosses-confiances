@@ -36,7 +36,7 @@ const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
 const ICO={Tous:"🏅",Foot:"⚽",Hockey:"🏒",Basket:"🏀",NFL:"🏈",Tennis:"🎾"};
 const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`;
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
-const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela"};
+const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela","soccer/isr.1":"Israël","soccer/uga.1":"Ouganda","soccer/irn.1":"Iran","soccer/ban.1":"Bangladesh"};
 const nom=p=>NOMS[p.ligue]||p.sport;
 const carte=p=>{const x=Math.round(p.proba*100),h=date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
  return `<details><summary><div class="o" style="--p:${x}%"><b>${p.ok===null?x+"%":p.ok?"✅":"❌"}</b></div><div><b>${p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span></summary><small>Confiance : ${x}% · ${p.ok===null?"en attente":p.ok?"réussi":"perdu"}${p.test?" · test":""}</small></details>`};
