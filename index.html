@@ -32,10 +32,10 @@ nav button{flex:1;font-size:.75rem}
 <div class="r" id="haut"></div><div class="r" id="sp"></div><div class="r" id="lg"></div><main>Chargement…</main>
 <div class="box slogan">🏆 Analyse • Précision • Performance</div><nav></nav>
 <script>
-let D=[],S="Tous",V="home",J=new Date(),seuil=0.65,Z=false,C="",Lg="";
+let D=[],S="Foot",V="home",J=new Date(),seuil=0.65,Z=false,C="",Lg="";
 const $=s=>document.querySelector(s),cle=d=>new Date(d).toLocaleDateString("sv-SE");
 const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
-const ICO={Tous:"🏅",Foot:"⚽",Hockey:"🏒",Basket:"🏀",NFL:"🏈",Tennis:"🎾"};
+const ICO={Foot:"⚽",Hockey:"🏒",Basket:"🏀",NFL:"🏈",Tennis:"🎾"};
 const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`;
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
 const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela","soccer/isr.1":"Israël","soccer/uga.1":"Ouganda"};
