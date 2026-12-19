@@ -16,7 +16,8 @@ button.on{background:linear-gradient(#0b4fd0,#0a2f8a);box-shadow:0 0 12px var(--
 .barre{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize}.barre button{font-size:1.6rem;padding:0 14px}
 #cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}#cal button{padding:6px 0}#cal i{display:block;height:1em;font-size:.65rem;font-style:normal;color:#35c8ff}
 h2{font-size:1.1rem;margin:6px;border-left:5px solid #1fb6ff;padding-left:10px}
-details{border:1px solid var(--l);border-radius:16px;margin-top:8px;padding:10px;background:#0a1b45}
+.tp{position:absolute;right:38px;bottom:10px;transform:rotate(-10deg);border:2px solid;border-radius:6px;padding:0 7px;font:800 .7rem system-ui;font-style:normal;letter-spacing:.1em;text-transform:uppercase;opacity:.85;pointer-events:none}.tp.v{color:#3ddc84}.tp.d{color:#ff5a5a}.tp.m{color:#ffc933}
+details{position:relative;border:1px solid var(--l);border-radius:16px;margin-top:8px;padding:10px;background:#0a1b45}
 summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;list-style:none}
 .o{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#1fb6ff var(--p),#132c66 0)}
 .o b{width:56px;height:56px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:1.15rem}
@@ -43,7 +44,7 @@ const carte=g=>{const p=g[0],h=date(p.date,{day:"numeric",month:"short",hour:"2-
  x=Math.round(Math.max(...g.map(q=>q.proba))*100),fin=g.every(q=>q.ok!==null),n=g.filter(q=>q.ok).length,
  c=!fin?(g.length>1?"×"+g.length:x+"%"):n==g.length?"✅":n==0?"❌":n+"/"+g.length,
  lignes=[...g].sort((a,b)=>b.proba-a.proba).map(q=>`<p><b>${q.marche}</b> · ${Math.round(q.proba*100)}% · ${q.ok===null?"en attente":q.ok?"✅ réussi":"❌ perdu"}${q.test?" · test":""}</p>`).join("");
- return `<details><summary><div class="o" style="--p:${x}%"><b>${c}</b></div><div><b>${g.length>1?g.length+" pronostics":p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span></summary>${lignes}</details>`};
+ return `<details><summary><div class="o" style="--p:${x}%"><b>${c}</b></div><div><b>${g.length>1?g.length+" pronostics":p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span>${fin?`<i class="tp ${n==g.length?"v":n==0?"d":"m"}">Terminé</i>`:""}</summary>${lignes}</details>`};
 function voir(){
  const jour=V=="home"||V=="cal";
  $("#haut").innerHTML=btn('data-v="cal"',jour,"📅 Calendrier")+btn('data-v="suivi"',V=="suivi","📊 Suivi")+btn('data-z="1"',Z,"🌍 Hors France");
