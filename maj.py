@@ -174,8 +174,8 @@ def marches(sport, ld, le, dom, ext, ligne=5):
     return {**{k: x for k, x in surs.items() if x >= SEUIL_SUR},
             f"Victoire {dom}": v, f"Victoire {ext}": 1 - v - n,
             "BTTS oui": btts, "BTTS non": 1 - btts,
-            "Plus de 2,5 buts": o25, "Moins de 2,5 buts": 1 - o25,
-            "Plus de 3,5 buts": o35, "Moins de 3,5 buts": 1 - o35}
+            "Plus de 2,5 buts": o25,
+            "Plus de 3,5 buts": o35}
 
 def seuil_de(marche):
     return SEUIL_BTTS if marche.startswith("BTTS") else SEUIL
@@ -198,8 +198,10 @@ suivi = {}
 if os.path.exists("data.json"):
     with open("data.json", encoding="utf-8") as f:
         suivi = {p["cle"]: p for p in json.load(f)["pronos"]
+                 # plus de "Moins de X buts" au foot : on retire ceux encore en attente
+                 if not (p["sport"] == "Foot" and p["marche"].startswith("Moins") and p["ok"] is None)
                  # retire les pronos encore trop lointains
-                 if datetime.fromisoformat(p["date"].replace("Z", "+00:00")) <= NOW + timedelta(days=3)}
+                 and datetime.fromisoformat(p["date"].replace("Z", "+00:00")) <= NOW + timedelta(days=3)}
 
 for sport, ligues in LIGUES.items():
     for ligue in ligues:
