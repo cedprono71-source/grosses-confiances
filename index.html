@@ -38,8 +38,12 @@ const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
 const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela","soccer/isr.1":"Israël","soccer/uga.1":"Ouganda"};
 const nom=p=>NOMS[p.ligue]||p.sport;
-const carte=p=>{const x=Math.round(p.proba*100),h=date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
- return `<details><summary><div class="o" style="--p:${x}%"><b>${p.ok===null?x+"%":p.ok?"✅":"❌"}</b></div><div><b>${p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span></summary><small>Confiance : ${x}% · ${p.ok===null?"en attente":p.ok?"réussi":"perdu"}${p.test?" · test":""}</small></details>`};
+const grouper=l=>{const m=new Map();l.forEach(p=>{if(!m.has(p.id))m.set(p.id,[]);m.get(p.id).push(p)});return [...m.values()]};
+const carte=g=>{const p=g[0],h=date(p.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),
+ x=Math.round(Math.max(...g.map(q=>q.proba))*100),fin=g.every(q=>q.ok!==null),n=g.filter(q=>q.ok).length,
+ c=!fin?(g.length>1?"×"+g.length:x+"%"):n==g.length?"✅":n==0?"❌":n+"/"+g.length,
+ lignes=[...g].sort((a,b)=>b.proba-a.proba).map(q=>`<p><b>${q.marche}</b> · ${Math.round(q.proba*100)}% · ${q.ok===null?"en attente":q.ok?"✅ réussi":"❌ perdu"}${q.test?" · test":""}</p>`).join("");
+ return `<details><summary><div class="o" style="--p:${x}%"><b>${c}</b></div><div><b>${g.length>1?g.length+" pronostics":p.marche}</b><small>${logo(p.ld)}${p.dom}</small><small>${logo(p.le)}${p.ext}</small><small>🕒 ${nom(p)}, ${h}</small></div><span>›</span></summary>${lignes}</details>`};
 function voir(){
  const jour=V=="home"||V=="cal";
  $("#haut").innerHTML=btn('data-v="cal"',jour,"📅 Calendrier")+btn('data-v="suivi"',V=="suivi","📊 Suivi")+btn('data-z="1"',Z,"🌍 Hors France");
@@ -57,12 +61,12 @@ function voir(){
    h+=`<div class="box" id="cal">${g}</div>`;
   }
   const l=vus.filter(p=>cle(p.date)==cle(J)).sort((a,b)=>new Date(a.date)-new Date(b.date)||a.id.localeCompare(b.id)||b.proba-a.proba);
-  h+=`<div class="box"><h2>${date(J,{weekday:"long",day:"numeric",month:"long"})}</h2><p><small>${l.length} pronostic(s)${Z?" · non jouables en France":""}</small></p>${l.map(carte).join("")}</div>`;
+  h+=`<div class="box"><h2>${date(J,{weekday:"long",day:"numeric",month:"long"})}</h2><p><small>${grouper(l).length} match(s) · ${l.length} pronostic(s)${Z?" · non jouables en France":""}</small></p>${grouper(l).map(carte).join("")}</div>`;
  }else if(V=="suivi"){
   const F=L.filter(p=>p.ok!==null).sort((a,b)=>new Date(b.date)-new Date(a.date)),g={};
   F.forEach(p=>{const k=nom(p)+", "+(p.marche.startsWith("Victoire")?"Victoire":p.marche);g[k]=g[k]||[0,0];g[k][0]+=p.ok?1:0;g[k][1]++});
   const ok=F.filter(p=>p.ok).length;
-  h=F.length?`<details class="st"><summary><h2>${Math.round(ok/F.length*100)}% de réussite (${ok}/${F.length})</h2><span>›</span></summary>${Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")}</details>${F.slice(0,50).map(carte).join("")}`:"<p>Pas encore de match terminé.</p>";
+  h=F.length?`<details class="st"><summary><h2>${Math.round(ok/F.length*100)}% de réussite (${ok}/${F.length})</h2><span>›</span></summary>${Object.entries(g).map(([k,[o,n]])=>`<p>${k} : <b>${Math.round(o/n*100)}%</b> (${o}/${n})</p>`).join("")}</details>${grouper(F).slice(0,50).map(carte).join("")}`:"<p>Pas encore de match terminé.</p>";
  }else{
   h=`<div class="box"><h2>Confiance minimum affichée</h2><div class="r">${[0.65,0.7,0.75,0.8,0.85].map(s=>btn(`data-m="${s}"`,s==seuil,Math.round(s*100)+"%")).join("")}</div><p><small>S'applique au calendrier. Le Suivi garde tous les pronos.</small></p></div>`;
  }
