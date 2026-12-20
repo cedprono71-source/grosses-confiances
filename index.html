@@ -12,6 +12,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;bord
 button.on{background:linear-gradient(#0b4fd0,#0a2f8a);box-shadow:0 0 12px var(--b),inset 0 0 0 1px #4aa3ff}
 .r{display:flex;gap:6px;margin-bottom:10px}.r button{flex:1;border:1px solid var(--l);font-size:.9rem}
 #sp{gap:4px}#sp button{font-size:.68rem;padding:10px 1px}
+[hidden]{display:none!important}
 select{flex:1;font:inherit;font-size:.85rem;color:#fff;background:var(--c);border:1px solid var(--l);border-radius:14px;padding:10px 8px}
 .box{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:8px;margin-bottom:10px}
 .barre{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize}.barre button{font-size:1.6rem;padding:0 14px}
@@ -38,7 +39,8 @@ const date=(d,o)=>new Date(d).toLocaleDateString("fr-FR",o);
 const ICO={Foot:"⚽",Hockey:"🏒",Basket:"🏀",NFL:"🏈",Tennis:"🎾"};
 const btn=(attr,on,txt)=>`<button ${attr} class="${on?"on":""}">${txt}</button>`;
 const logo=u=>u?`<img src="${u}" alt="" width="22" height="22" loading="lazy" style="vertical-align:middle;object-fit:contain;margin-right:6px">`:"• ";
-const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela","soccer/isr.1":"Israël","soccer/uga.1":"Ouganda"};
+const NOMS={ahl:"AHL",khl:"KHL","hockey/nhl":"NHL","basketball/nba":"NBA","basketball/nbl":"NBL","tennis/atp":"ATP","tennis/wta":"WTA","soccer/eng.3":"League One","soccer/eng.4":"League Two","soccer/ind.1":"Inde","soccer/tha.1":"Thaïlande","soccer/idn.1":"Indonésie","soccer/per.1":"Pérou","soccer/bol.1":"Bolivie","soccer/ven.1":"Venezuela","soccer/isr.1":"Israël","soccer/uga.1":"Ouganda"};
+const SUB={Hockey:[["hockey/nhl","NHL"],["ahl","AHL"],["khl","KHL"]],Basket:[["basketball/nba","NBA"],["basketball/nbl","NBL"]]},Hs={Hockey:"hockey/nhl",Basket:"basketball/nba"};
 const nom=p=>NOMS[p.ligue]||p.sport;
 const LG={"fra.1":["France","Ligue 1"],"eng.1":["Angleterre","Premier League"],"esp.1":["Espagne","Liga"],"ita.1":["Italie","Serie A"],"ger.1":["Allemagne","Bundesliga"],"ned.1":["Pays-Bas","Eredivisie"],"por.1":["Portugal","Liga Portugal"],"uefa.champions":["Europe","Ligue des champions"],"uefa.europa":["Europe","Ligue Europa"],"uefa.europa.conf":["Europe","Ligue Conférence"],"ksa.1":["Arabie saoudite","Saudi Pro League"],"ger.2":["Allemagne","Bundesliga 2"],"eng.2":["Angleterre","Championship"],"bel.1":["Belgique","Pro League"],"esp.2":["Espagne","Liga 2"],"tur.1":["Turquie","Süper Lig"],"fra.coupe_de_france":["France","Coupe de France"],"rsa.1":["Afrique du Sud","Premier League"],"aus.1":["Australie","A-League"],"jpn.1":["Japon","J1 League"],"ita.2":["Italie","Serie B"],"sco.1":["Écosse","Premiership"],"gre.1":["Grèce","Super League"],"eng.3":["Angleterre","League One"],"eng.4":["Angleterre","League Two"],"ind.1":["Inde","Super League"],"tha.1":["Thaïlande","Thai League"],"idn.1":["Indonésie","Liga 1"],"per.1":["Pérou","Liga 1"],"bol.1":["Bolivie","Liga"],"ven.1":["Venezuela","Liga FUTVE"],"isr.1":["Israël","Ligat ha'Al"],"uga.1":["Ouganda","Premier League"],"bra.1":["Brésil","Série A"],"usa.1":["États-Unis","MLS"],"col.1":["Colombie","Liga BetPlay"]};
 const lg=p=>LG[(p.ligue||"").replace("soccer/","")]||["Autre",(p.ligue||"").replace("soccer/","")];
@@ -58,9 +60,10 @@ function voir(){
  const foot=Z||S=="Foot",B=D.filter(p=>!!p.hf==Z&&p.sport=="Foot");
  const pays=[...new Set(B.map(p=>lg(p)[0]))].sort((a,b)=>a.localeCompare(b,"fr")),
   ligs=[...new Map(B.filter(p=>!C||lg(p)[0]==C).map(p=>[p.ligue,lg(p)[1]]))].sort((a,b)=>a[1].localeCompare(b[1],"fr"));
- $("#lg").hidden=!foot||V=="reg";
- $("#lg").innerHTML=`<select id="sc"><option value="">🌐 Tous les pays</option>${pays.map(x=>`<option ${x==C?"selected":""}>${x}</option>`).join("")}</select><select id="sl"><option value="">🏆 Toutes les ligues</option>${ligs.map(([k,n])=>`<option value="${k}" ${k==Lg?"selected":""}>${n}</option>`).join("")}</select>`;
- const L=D.filter(p=>!!p.hf==Z&&(Z||S=="Tous"||p.sport==S)&&(!foot||(!C||lg(p)[0]==C)&&(!Lg||p.ligue==Lg))),vus=L.filter(p=>p.proba>=seuil);
+ const sub=!Z&&SUB[S];
+ $("#lg").hidden=!(foot||sub)||V=="reg";
+ $("#lg").innerHTML=sub?sub.map(([k,n])=>btn(`data-h="${k}"`,k==Hs[S],ICO[S]+" "+n)).join(""):`<select id="sc"><option value="">🌐 Tous les pays</option>${pays.map(x=>`<option ${x==C?"selected":""}>${x}</option>`).join("")}</select><select id="sl"><option value="">🏆 Toutes les ligues</option>${ligs.map(([k,n])=>`<option value="${k}" ${k==Lg?"selected":""}>${n}</option>`).join("")}</select>`;
+ const L=D.filter(p=>!!p.hf==Z&&(Z||S=="Tous"||p.sport==S)&&(!foot||(!C||lg(p)[0]==C)&&(!Lg||p.ligue==Lg))&&(!sub||p.ligue==Hs[S])),vus=L.filter(p=>p.proba>=seuil);
  let h="";
  if(jour){
   h=`<div class="box barre"><button data-d="-1">‹</button><b>${date(J,{month:"long",year:"numeric"})}</b><button data-d="1">›</button></div>`;
@@ -86,7 +89,7 @@ document.body.onclick=e=>{
  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.z)Z=!Z;
  if(d.v){V=d.v;if(V=="home"){J=new Date();Z=false}}
- if(d.s)S=d.s;if(d.m)seuil=Number(d.m);if(d.j)J.setDate(Number(d.j));
+ if(d.s)S=d.s;if(d.h)Hs[S]=d.h;if(d.m)seuil=Number(d.m);if(d.j)J.setDate(Number(d.j));
  if(d.d){if(V=="cal"){J.setDate(1);J.setMonth(J.getMonth()+Number(d.d))}else J.setDate(J.getDate()+Number(d.d))}
  voir();
 };
