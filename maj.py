@@ -15,7 +15,7 @@ LIGUES = {
              "soccer/per.1", "soccer/bol.1", "soccer/ven.1",
              "soccer/isr.1", "soccer/uga.1"],
     "Hockey": ["hockey/nhl", "ahl", "khl"],
-    "Basket": ["basketball/nba"],
+    "Basket": ["basketball/nba", "basketball/nbl"],
     "NFL": ["football/nfl"],
 }
 # compétitions absentes de la liste ANJ (onglet "Hors France")
@@ -127,10 +127,13 @@ def forces(matchs):
 def poisson(l, n=15):
     return [math.exp(-l) * l**k / math.factorial(k) for k in range(n)]
 
-def marches(sport, ld, le, dom, ext, ligne=5):
+def marches(sport, ld, le, dom, ext, ligne=5, ligue=""):
     if sport in ("Basket", "NFL"):
         # écart-type de l'écart, écart-type du total, lignes de total de points
-        if sport == "Basket":
+        nbl = ligue == "basketball/nbl"  # NBL australienne : matchs bien moins prolifiques
+        if nbl:
+            sd_diff, sd_tot, lignes = 12, 15, (165.5, 170.5, 175.5, 180.5, 185.5)
+        elif sport == "Basket":
             sd_diff, sd_tot, lignes = 15, 18, (225.5, 230.5, 235.5, 240.5)
         else:
             sd_diff, sd_tot, lignes = 13.5, 13.5, (34.5, 38.5, 42.5, 46.5, 50.5, 54.5)
@@ -149,8 +152,8 @@ def marches(sport, ld, le, dom, ext, ligne=5):
         if sport == "Basket":
             # points d'une équipe : ligne la plus haute qui atteint le seuil (écart-type 12)
             for cote, moyenne in (("Domicile", ld), ("Extérieur", le)):
-                for x in (120.5, 115.5, 110.5, 105.5):
-                    q = 0.5 * (1 + math.erf((moyenne - x) / (12 * math.sqrt(2))))
+                for x in ((95.5, 92.5, 89.5, 86.5, 83.5) if nbl else (120.5, 115.5, 110.5, 105.5)):
+                    q = 0.5 * (1 + math.erf((moyenne - x) / ((9 if nbl else 12) * math.sqrt(2))))
                     if q >= SEUIL:
                         r[f"{cote} plus de {x} points".replace(".5", ",5")] = q
                         break
@@ -230,7 +233,7 @@ for sport, ligues in LIGUES.items():
             debut = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
             if m["etat"] != "pre" or debut <= NOW or debut > NOW + timedelta(days=3) or not h or not a or min(h[2], a[2]) < 8:
                 continue
-            for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
+            for nom, proba in marches(sport, md*h[0]*a[1], me*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5, ligue).items():
                 cle = f"{m['id']}|{nom}"
                 if proba >= seuil_de(nom) and cle not in suivi:
                     suivi[cle] = {"cle": cle, "id": m["id"], "sport": sport, "ligue": ligue,
@@ -249,7 +252,7 @@ for sport, ligues in LIGUES.items():
             h, a = f0.get(m["dom"]), f0.get(m["ext"])
             if not h or not a or min(h[2], a[2]) < 8:
                 continue
-            for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5).items():
+            for nom, proba in marches(sport, md0*h[0]*a[1], me0*a[0]*h[1], m["dom"], m["ext"], 4 if ligue == "khl" else 5, ligue).items():
                 if proba >= seuil_de(nom):
                     p = {"cle": f"{m['id']}|{nom}", "id": m["id"], "sport": sport, "ligue": ligue,
                          "date": m["date"], "dom": m["dom"], "ext": m["ext"],
