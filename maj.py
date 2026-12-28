@@ -11,7 +11,7 @@ LIGUES = {
              "soccer/ksa.1", "soccer/ger.2", "soccer/eng.2", "soccer/bel.1", "soccer/esp.2", "soccer/tur.1",
              "soccer/fra.coupe_de_france", "soccer/rsa.1", "soccer/aus.1", "soccer/jpn.1",
              "soccer/ita.2", "soccer/sco.1", "soccer/gre.1",
-             "soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
+             "soccer/eng.3", "soccer/eng.4", "soccer/eng.5", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
              "soccer/per.1", "soccer/bol.1", "soccer/ven.1",
              "soccer/isr.1", "soccer/uga.1"],
     "Hockey": ["hockey/nhl", "ahl", "khl"],
@@ -19,7 +19,7 @@ LIGUES = {
     "NFL": ["football/nfl"],
 }
 # compétitions absentes de la liste ANJ (onglet "Hors France")
-HORS_FRANCE = {"soccer/eng.3", "soccer/eng.4", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
+HORS_FRANCE = {"soccer/eng.3", "soccer/eng.4", "soccer/eng.5", "soccer/ind.1", "soccer/tha.1", "soccer/idn.1",
                "soccer/per.1", "soccer/bol.1", "soccer/ven.1",
                "soccer/isr.1", "soccer/uga.1"}
 NOW = datetime.now(timezone.utc)
